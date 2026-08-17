@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M/S. S.A. ENTERPRISE - Order Book</title>
+    <style>
+        :root {
+            --app-bg: #fdfef4;
+            --header-bg: #333;
+            --text-color: #333;
+            --border-color: #555;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 10px;
+        }
+
+        #order-memo-container {
+            background-color: var(--app-bg);
+            border: 1px solid #ccc;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .company-header { 
+            text-align: center; 
+            border-bottom: 2px solid #555; 
+            padding-bottom: 10px;
+            margin-bottom: 15px; 
+        }
+        .company-header h1 { margin: 0; font-size: 1.8rem; color: #111; }
+        .company-header p { margin: 3px 0; font-weight: bold; }
+        .contact-info { font-size: 0.85rem; color: #444; margin-top: 5px; }
+
+        .memo-top-fields { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 10px; 
+            margin-bottom: 15px; 
+        }
+        .form-group { display: flex; align-items: center; gap: 5px; }
+        .form-group label { font-weight: bold; min-width: 90px; font-size: 0.9rem; }
+        .form-group input { flex: 1; padding: 6px; border: 1px solid #999; border-radius: 3px; }
+
+        .table-wrapper { overflow-x: auto; margin: 15px 0; }
+        table#orderTable { width: 100%; min-width: 650px; border-collapse: collapse; border: 1px solid var(--border-color); }
+        table#orderTable th, table#orderTable td { border: 1px solid var(--border-color); padding: 6px; text-align: center; }
+        table#orderTable th { background-color: #eee; font-size: 0.85rem; }
+        table#orderTable input { width: 100%; border: none; background: transparent; padding: 2px; text-align: center; }
+
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-add-row { background-color: #e67e22; color: white; width: 100%; margin-bottom: 10px; }
+        .btn-save { background-color: #27ae60; color: white; }
+        .btn-download { background-color: #3498db; color: white; }
+        .btn-new { background-color: #e74c3c; color: white; }
+
+        #memo-history { max-width: 900px; margin: 20px auto; background: white; padding: 15px; border-radius: 5px; border: 1px solid #ccc; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .search-box input { padding: 6px; border: 1px solid #ccc; border-radius: 3px; }
+
+        #footer-credit { text-align: right; font-size: 10px; color: #777; margin-top: 20px; font-style: italic; }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .btn-group, #addRowBtn, #memo-history, .search-box { display: none !important; }
+            #order-memo-container { border: none; box-shadow: none; width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="order-memo-container">
+    <div class="company-header">
+        <h1>M/S. S.A. ENTERPRISE</h1>
+        <p>Gollamari, Khulna</p>
+        <div class="contact-info">
+            <div><strong>Sujon:</strong> 01639-691476 (Bikash), 01760-845520 (Nagad)</div>
+            <div><strong>2034 Arjun:</strong> 01987-036234 (Nagad), 01973-667321</div>
+        </div>
+        <h3 style="margin: 10px 0 0 0; text-decoration: underline;">ORDER BOOK</h3>
+    </div>
+
+    <div class="memo-top-fields">
+        <div class="form-group"><label>M/S:</label><input type="text" id="msNameInput" placeholder="Customer Name"></div>
+        <div class="form-group">
+            <label>Memo No:</label>
+            <input type="text" id="memoNoInput" placeholder="Blank = Auto Random">
+        </div>
+        <div class="form-group"><label>Address:</label><input type="text" id="msAddressInput"></div>
+        <div class="form-group"><label>Mobile:</label><input type="text" id="msMobileInput"></div>
+        <div class="form-group"><label>Order Date:</label><input type="date" id="orderDateInput"></div>
+        <div class="form-group"><label>Delivery:</label><input type="date" id="deliveryDateInput"></div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="orderTable">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">SL.</th>
+                    <th style="width: 100px;">ITEM CODE</th>
+                    <th>ITEM NAME</th>
+                    <th style="width: 80px;">QTY</th>
+                    <th style="width: 100px;">PRICE</th>
+                    <th style="width: 110px;">TOTAL</th>
+                </tr>
+            </thead>
+            <tbody id="orderTableBody"></tbody>
+        </table>
+    </div>
+
+    <button class="btn btn-add-row" id="addRowBtn">+ Add Item Row</button>
+
+    <div style="margin-top: 15px; font-weight: bold; text-align: right;">
+        Grand Total: <input type="text" id="grandTotalInput" value="0.00" readonly style="width: 120px; border:none; border-bottom: 2px solid #000; text-align: right; font-weight: bold;">
+    </div>
+    
+    <div class="btn-group">
+        <button class="btn btn-save" id="saveMemoBtn">Save Memo</button>
+        <button class="btn btn-download" id="downloadPdfBtn">Print / Download PDF</button>
+        <button class="btn btn-new" id="newMemoBtn">Start New Memo</button>
+    </div>
+
+    <div id="footer-credit">This page built by Akash</div>
+</div>
+
+<div id="memo-history">
+    <h3>Saved Memos Search & History</h3>
+    <div class="search-box">
+        <input type="date" id="searchDate" onchange="searchMemos()">
+        <input type="text" id="searchKeyword" placeholder="Memo No or Name..." onkeyup="searchMemos()">
+        <button class="btn" style="background:#555; color:white;" onclick="resetSearch()">Show All</button>
+    </div>
+    <div id="memoList"></div>
+</div>
+
+<script>
+    const tableBody = document.getElementById('orderTableBody');
+    const addRowBtn = document.getElementById('addRowBtn');
+
+    function bindRowEvents(tr) {
+        tr.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', () => {
+                const qty = parseFloat(tr.querySelector('.qty').value) || 0;
+                const price = parseFloat(tr.querySelector('.price').value) || 0;
+                tr.querySelector('.total').value = (qty * price).toFixed(2);
+                updateGrandTotal();
+            });
+        });
+    }
+
+    function addRow(data = {}) {
+        const rowCount = tableBody.rows.length + 1;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${rowCount}</td>
+            <td><input type="text" class="code" value="${data.code || ''}"></td>
+            <td><input type="text" class="name" value="${data.name || ''}"></td>
+            <td><input type="number" class="qty" value="${data.qty || ''}"></td>
+            <td><input type="number" class="price" value="${data.price || ''}"></td>
+            <td><input type="number" class="total" value="${data.total || '0.00'}" readonly></td>
+        `;
+        tableBody.appendChild(tr);
+        bindRowEvents(tr);
+    }
+
+    function updateGrandTotal() {
+        let sum = 0;
+        document.querySelectorAll('.total').forEach(t => sum += parseFloat(t.value) || 0);
+        document.getElementById('grandTotalInput').value = sum.toFixed(2);
+    }
+
+    addRowBtn.addEventListener('click', () => addRow());
+
+    function initForm() {
+        tableBody.innerHTML = '';
+        for(let i = 0; i < 8; i++) addRow();
+        document.getElementById('orderDateInput').value = new Date().toISOString().split('T')[0];
+        document.getElementById('memoNoInput').value = '';
+        document.getElementById('msNameInput').value = '';
+        document.getElementById('msAddressInput').value = '';
+        document.getElementById('msMobileInput').value = '';
+        document.getElementById('deliveryDateInput').value = '';
+        document.getElementById('grandTotalInput').value = '0.00';
+    }
+
+    // Save Logic
+    document.getElementById('saveMemoBtn').addEventListener('click', () => {
+        let memoNo = document.getElementById('memoNoInput').value.trim();
+        
+        // Custom empty hole random memo generate hobe
+        if (!memoNo) {
+            memoNo = 'SA-' + Math.floor(100000 + Math.random() * 900000);
+            document.getElementById('memoNoInput').value = memoNo;
+        }
+
+        const items = [];
+        document.querySelectorAll('#orderTableBody tr').forEach(row => {
+            const name = row.querySelector('.name').value.trim();
+            const code = row.querySelector('.code').value.trim();
+            const qty = row.querySelector('.qty').value;
+            const price = row.querySelector('.price').value;
+            const total = row.querySelector('.total').value;
+
+            if (name || code || qty) {
+                items.push({ code, name, qty, price, total });
+            }
+        });
+
+        const memoData = {
+            memoNo: memoNo,
+            msName: document.getElementById('msNameInput').value,
+            msAddress: document.getElementById('msAddressInput').value,
+            msMobile: document.getElementById('msMobileInput').value,
+            orderDate: document.getElementById('orderDateInput').value,
+            deliveryDate: document.getElementById('deliveryDateInput').value,
+            grandTotal: document.getElementById('grandTotalInput').value,
+            items: items
+        };
+
+        let savedMemos = JSON.parse(localStorage.getItem('sa_memos') || '[]');
+        const existingIndex = savedMemos.findIndex(m => m.memoNo === memoNo);
+
+        if (existingIndex >= 0) {
+            savedMemos[existingIndex] = memoData;
+        } else {
+            savedMemos.push(memoData);
+        }
+
+        localStorage.setItem('sa_memos', JSON.stringify(savedMemos));
+        alert(`Memo ${memoNo} Successfully Saved!`);
+        renderMemoHistory();
+    });
+
+    // Load & Render History
+    function renderMemoHistory(filtered = null) {
+        const memoList = document.getElementById('memoList');
+        const memos = filtered || JSON.parse(localStorage.getItem('sa_memos') || '[]');
+
+        if (memos.length === 0) {
+            memoList.innerHTML = '<p>No saved memos found.</p>';
+            return;
+        }
+
+        let html = `<table style="width:100%; border-collapse:collapse;" border="1">
+            <thead>
+                <tr style="background:#eee;">
+                    <th>Memo No</th><th>Name</th><th>Order Date</th><th>Total</th><th>Action</th>
+                </tr>
+            </thead>
+            <tbody>`;
+
+        memos.forEach(m => {
+            html += `<tr>
+                <td style="padding:5px; text-align:center;">${m.memoNo}</td>
+                <td style="padding:5px;">${m.msName || 'N/A'}</td>
+                <td style="padding:5px; text-align:center;">${m.orderDate}</td>
+                <td style="padding:5px; text-align:right;">${m.grandTotal}</td>
+                <td style="padding:5px; text-align:center;">
+                    <button onclick="viewMemo('${m.memoNo}')">View/Edit</button>
+                    <button onclick="deleteMemo('${m.memoNo}')" style="color:red;">Delete</button>
+                </td>
+            </tr>`;
+        });
+
+        html += 'tbody></table>';
+        memoList.innerHTML = html;
+    }
+
+    function viewMemo(memoNo) {
+        const memos = JSON.parse(localStorage.getItem('sa_memos') || '[]');
+        const memo = memos.find(m => m.memoNo === memoNo);
+        if (!memo) return;
+
+        document.getElementById('memoNoInput').value = memo.memoNo;
+        document.getElementById('msNameInput').value = memo.msName;
+        document.getElementById('msAddressInput').value = memo.msAddress;
+        document.getElementById('msMobileInput').value = memo.msMobile;
+        document.getElementById('orderDateInput').value = memo.orderDate;
+        document.getElementById('deliveryDateInput').value = memo.deliveryDate;
+
+        tableBody.innerHTML = '';
+        memo.items.forEach(item => addRow(item));
+        while(tableBody.rows.length < 8) addRow();
+
+        updateGrandTotal();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteMemo(memoNo) {
+        if (confirm(`Are you sure you want to delete Memo: ${memoNo}?`)) {
+            let memos = JSON.parse(localStorage.getItem('sa_memos') || '[]');
+            memos = memos.filter(m => m.memoNo !== memoNo);
+            localStorage.setItem('sa_memos', JSON.stringify(memos));
+            renderMemoHistory();
+        }
+    }
+
+    function searchMemos() {
+        const dateVal = document.getElementById('searchDate').value;
+        const keyVal = document.getElementById('searchKeyword').value.toLowerCase();
+        let memos = JSON.parse(localStorage.getItem('sa_memos') || '[]');
+
+        if (dateVal) {
+            memos = memos.filter(m => m.orderDate === dateVal);
+        }
+        if (keyVal) {
+            memos = memos.filter(m => m.memoNo.toLowerCase().includes(keyVal) || m.msName.toLowerCase().includes(keyVal));
+        }
+
+        renderMemoHistory(memos);
+    }
+
+    function resetSearch() {
+        document.getElementById('searchDate').value = '';
+        document.getElementById('searchKeyword').value = '';
+        renderMemoHistory();
+    }
+
+    document.getElementById('downloadPdfBtn').addEventListener('click', () => window.print());
+    document.getElementById('newMemoBtn').addEventListener('click', () => initForm());
+
+    // Init
+    initForm();
+    renderMemoHistory();
+</script>
+
+</body>
+</html>
